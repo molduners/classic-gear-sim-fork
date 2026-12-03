@@ -898,6 +898,8 @@ message UnitReference {
 		CurrentTarget = 5;
 		AllPlayers = 6;
 		AllTargets = 7;
+		// The friendly player missing the most health right now (healers).
+		MostInjuredAlly = 8;
 	}
 
 	// The type of unit being referenced.

@@ -72,6 +72,12 @@ export class HealingMetricsTable extends MetricsTable<ActionMetrics> {
 				},
 			},
 			{
+				name: 'Overheal',
+				tooltip: "Share of this spell's healing that landed on allies already at full health. It does not count towards HPS.",
+				getValue: (metric: ActionMetrics) => metric.overhealPercent,
+				getDisplayString: (metric: ActionMetrics) => formatToPercent(metric.overhealPercent, { fallbackString: '-' }),
+			},
+			{
 				name: 'Casts',
 				getValue: (metric: ActionMetrics) => metric.casts,
 				getDisplayString: (metric: ActionMetrics) => formatToNumber(metric.casts, { fallbackString: '-' }),

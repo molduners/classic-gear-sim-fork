@@ -115,6 +115,13 @@ message Raid {
 
 	// Extra fake players to add. Currently only used by healing sims.
 	int32 target_dummies = 6;
+
+	// Maximum health of each target dummy. 0 means the engine default.
+	double target_dummy_health = 8;
+
+	// Damage each target dummy takes per second, in random-sized hits at random
+	// times, so healers have something to heal. 0 means the dummies take no damage.
+	double target_dummy_dtps = 9;
 }
 
 message SimOptions {
@@ -246,6 +253,9 @@ message TargetedActionMetrics {
 
 	// Total critical healing done to this target by this action.
 	double crit_healing = 16;
+
+	// Part of healing that landed on a target already at full health. Included in healing.
+	double overhealing = 37;
 
 	// Total shielding done to this target by this action.
 	double shielding = 13;

@@ -157,7 +157,7 @@ func NewRaid(raidConfig *proto.Raid) *Raid {
 	numDummies := min(24, int(raidConfig.TargetDummies))
 	for i := 0; i < numDummies; i++ {
 		party, partyIndex := raid.GetFirstEmptyRaidIndex()
-		dummy := NewTargetDummy(i, party, partyIndex)
+		dummy := NewTargetDummy(i, party, partyIndex, raidConfig)
 		party.Players = append(party.Players, dummy)
 	}
 
@@ -193,6 +193,25 @@ func (raid *Raid) GetFirstEmptyRaidIndex() (*Party, int) {
 	}
 
 	panic("Raid is full")
+}
+
+// The player (not pet) missing the most health right now, for healers' target choice.
+// Ties go to the first in raid order; if nobody has a health bar, returns fallback.
+func (raid *Raid) MostInjuredPlayer(fallback *Unit) *Unit {
+	best := fallback
+	bestMissing := -1.0
+	for _, party := range raid.Parties {
+		for _, player := range party.Players {
+			unit := &player.GetCharacter().Unit
+			if !unit.HasHealthBar() {
+				continue
+			}
+			if missing := unit.MaxHealth() - unit.CurrentHealth(); missing > bestMissing {
+				best, bestMissing = unit, missing
+			}
+		}
+	}
+	return best
 }
 
 func (raid *Raid) GetFirstTargetDummy() *TargetDummy {

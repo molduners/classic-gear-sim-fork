@@ -61,6 +61,11 @@ const SAVED_ROTATION_STORAGE_KEY = '__savedRotation__';
 const SAVED_SETTINGS_STORAGE_KEY = '__savedSettings__';
 const SAVED_TALENTS_STORAGE_KEY = '__savedTalents__';
 
+// Healer pages: each ally the healer looks after has this much health (roughly a buffed level 60
+// raider) and takes this much damage per second, in random hits.
+const DEFAULT_ALLY_HEALTH = 4000;
+const DEFAULT_ALLY_DTPS = 30;
+
 export type InputConfig<ModObject> =
 	| InputHelpers.TypedBooleanPickerConfig<ModObject>
 	| InputHelpers.TypedNumberPickerConfig<ModObject>
@@ -483,6 +488,8 @@ export abstract class IndividualSimUI<SpecType extends Spec> extends SimUI {
 				this.sim.raid.setTargetDummies(eventID, 0);
 			} else {
 				this.sim.raid.setTargetDummies(eventID, healingSpec ? 9 : 0);
+				this.sim.raid.setTargetDummyHealth(eventID, healingSpec ? DEFAULT_ALLY_HEALTH : 0);
+				this.sim.raid.setTargetDummyDtps(eventID, healingSpec ? DEFAULT_ALLY_DTPS : 0);
 				this.sim.encounter.applyDefaults(eventID);
 				this.sim.raid.setDebuffs(eventID, this.individualConfig.defaults.debuffs);
 				this.sim.applyDefaults(eventID, tankSpec, healingSpec);
@@ -542,6 +549,8 @@ export abstract class IndividualSimUI<SpecType extends Spec> extends SimUI {
 				raidBuffs: this.sim.raid.getBuffs(),
 				debuffs: this.sim.raid.getDebuffs(),
 				targetDummies: this.sim.raid.getTargetDummies(),
+				targetDummyHealth: this.sim.raid.getTargetDummyHealth(),
+				targetDummyDtps: this.sim.raid.getTargetDummyDtps(),
 			});
 		}
 		if (exportCategory(SimSettingCategories.UISettings)) {
@@ -586,6 +595,9 @@ export abstract class IndividualSimUI<SpecType extends Spec> extends SimUI {
 					party.setBuffs(eventID, settings.partyBuffs || PartyBuffs.create());
 				}
 				this.sim.raid.setTargetDummies(eventID, settings.targetDummies);
+				// Saved settings from before raid damage existed load with the healer defaults.
+				this.sim.raid.setTargetDummyHealth(eventID, settings.targetDummyHealth || (healingSpec ? DEFAULT_ALLY_HEALTH : 0));
+				this.sim.raid.setTargetDummyDtps(eventID, settings.targetDummyDtps || (healingSpec ? DEFAULT_ALLY_DTPS : 0));
 			}
 			if (loadCategory(SimSettingCategories.Encounter)) {
 				this.sim.encounter.fromProto(eventID, settings.encounter || EncounterProto.create());

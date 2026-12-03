@@ -472,7 +472,8 @@ export class Sim {
 			} else {
 				return undefined;
 			}
-		} else if (ref.type == UnitType.Self) {
+		} else if (ref.type == UnitType.Self || ref.type == UnitType.MostInjuredAlly) {
+			// The most injured ally changes during the fight; the healer's own metadata is the closest fit.
 			return contextPlayer?.getMetadata();
 		} else if (ref.type == UnitType.CurrentTarget) {
 			return this.encounter.targetsMetadata.asList()[0];

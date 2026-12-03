@@ -99,120 +99,120 @@ stat_weights_results: {
 dps_results: {
  key: "TestHoly-Phase1-AllItems-Champion'sInvestiture"
  value: {
-  hps: 380.52498
+  hps: 94.40153
  }
 }
 dps_results: {
  key: "TestHoly-Phase1-AllItems-Champion'sRaiment"
  value: {
-  hps: 366.37382
+  hps: 94.32002
  }
 }
 dps_results: {
  key: "TestHoly-Phase1-AllItems-Confessor'sRaiment"
  value: {
-  hps: 413.26313
+  hps: 95.18838
  }
 }
 dps_results: {
  key: "TestHoly-Phase1-AllItems-FieldMarshal'sRaiment"
  value: {
-  hps: 400.11727
+  hps: 94.73967
  }
 }
 dps_results: {
  key: "TestHoly-Phase1-AllItems-GarmentsoftheOracle"
  value: {
-  hps: 421.55154
+  hps: 94.74682
  }
 }
 dps_results: {
  key: "TestHoly-Phase1-AllItems-IronweaveBattlesuit"
  value: {
-  hps: 321.54458
+  hps: 94.7851
  }
 }
 dps_results: {
  key: "TestHoly-Phase1-AllItems-LieutenantCommander'sInvestiture"
  value: {
-  hps: 380.52498
+  hps: 94.40153
  }
 }
 dps_results: {
  key: "TestHoly-Phase1-AllItems-LieutenantCommander'sRaiment"
  value: {
-  hps: 366.37382
+  hps: 94.32002
  }
 }
 dps_results: {
  key: "TestHoly-Phase1-AllItems-VestmentsofFaith"
  value: {
-  hps: 529.51854
+  hps: 95.05927
  }
 }
 dps_results: {
  key: "TestHoly-Phase1-AllItems-VestmentsofProphecy"
  value: {
-  hps: 418.63603
+  hps: 94.61472
  }
 }
 dps_results: {
  key: "TestHoly-Phase1-AllItems-VestmentsofTranscendence"
  value: {
-  hps: 455.87304
+  hps: 94.73899
  }
 }
 dps_results: {
  key: "TestHoly-Phase1-AllItems-Warlord'sRaiment"
  value: {
-  hps: 400.11727
+  hps: 94.73967
  }
 }
 dps_results: {
  key: "TestHoly-Phase1-Average-Default"
  value: {
-  hps: 404.45835
+  hps: 97.11716
  }
 }
 dps_results: {
  key: "TestHoly-Phase1-Settings-Undead-p0.holy-Holy-holy-FullBuffs-Mana-Consumes-LongMultiTarget"
  value: {
-  hps: 400.10386
+  hps: 95.08876
  }
 }
 dps_results: {
  key: "TestHoly-Phase1-Settings-Undead-p0.holy-Holy-holy-FullBuffs-Mana-Consumes-LongSingleTarget"
  value: {
-  hps: 400.10386
+  hps: 95.08876
  }
 }
 dps_results: {
  key: "TestHoly-Phase1-Settings-Undead-p0.holy-Holy-holy-FullBuffs-Mana-Consumes-ShortSingleTarget"
  value: {
-  hps: 793.24716
+  hps: 81.70222
  }
 }
 dps_results: {
  key: "TestHoly-Phase1-Settings-Undead-p0.holy-Holy-holy-NoBuffs-Mana-Consumes-LongMultiTarget"
  value: {
-  hps: 288.04844
+  hps: 94.63603
  }
 }
 dps_results: {
  key: "TestHoly-Phase1-Settings-Undead-p0.holy-Holy-holy-NoBuffs-Mana-Consumes-LongSingleTarget"
  value: {
-  hps: 288.04844
+  hps: 94.63603
  }
 }
 dps_results: {
  key: "TestHoly-Phase1-Settings-Undead-p0.holy-Holy-holy-NoBuffs-Mana-Consumes-ShortSingleTarget"
  value: {
-  hps: 675.70354
+  hps: 80.96797
  }
 }
 dps_results: {
  key: "TestHoly-Phase1-SwitchInFrontOfTarget-Default"
  value: {
-  hps: 400.10386
+  hps: 95.08876
  }
 }
