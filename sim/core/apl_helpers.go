@@ -7,8 +7,9 @@ import (
 // Struct for handling unit references, to account for values that can
 // change dynamically (e.g. CurrentTarget).
 type UnitReference struct {
-	fixedUnit       *Unit
-	curTargetSource *Unit
+	fixedUnit          *Unit
+	curTargetSource    *Unit
+	mostInjuredContext *Unit
 }
 
 func (ur UnitReference) Get() *Unit {
@@ -16,6 +17,8 @@ func (ur UnitReference) Get() *Unit {
 		return ur.fixedUnit
 	} else if ur.curTargetSource != nil {
 		return ur.curTargetSource.CurrentTarget
+	} else if ur.mostInjuredContext != nil {
+		return ur.mostInjuredContext.Env.Raid.MostInjuredPlayer(ur.mostInjuredContext)
 	} else {
 		return nil
 	}
@@ -31,6 +34,10 @@ func NewUnitReference(ref *proto.UnitReference, contextUnit *Unit) UnitReference
 	} else if ref.Type == proto.UnitReference_CurrentTarget {
 		return UnitReference{
 			curTargetSource: contextUnit,
+		}
+	} else if ref.Type == proto.UnitReference_MostInjuredAlly {
+		return UnitReference{
+			mostInjuredContext: contextUnit,
 		}
 	} else {
 		return UnitReference{

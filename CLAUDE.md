@@ -12,8 +12,10 @@ hit table and damage taken are checked in `validation/warrior/tank_test.go`, and
 rotation is `ui/tank_warrior/apls/prot.apl.json` (merged). Second part: vanilla-sized boss
 swings and default incoming healing (`EnemyWeaponDamage`, `Player.setDefaultHealingParams`),
 then the healer specs. Holy Priest is first (`sim/priest/heals.go`, `ui/healing_priest`,
-checks in `validation/priest`); the healer view is "output and mana" for now (raw HPS and
-time to out-of-mana), with a simulated raid and overhealing to come.
+checks in `validation/priest`). Healers heal fake allies (`Raid.target_dummies`, set up in
+`sim/core/target_dummy.go`) that have health and take random damage (`target_dummy_dtps`).
+Heals above an ally's missing health are overhealing, which HPS leaves out. APLs aim heals
+with the `MostInjuredAlly` unit. The page shows HPS and time to out-of-mana.
 
 Merged so far: 1 (fork, ruleset layer), 2 (Warrior validated against WarriorSim,
 `validation/warrior`), 3 (Quick Sim page, GitHub Pages) and 4 (Top Gear: the spec page's

@@ -1,14 +1,7 @@
-import { MAX_PARTY_SIZE,Party } from './party.js';
+import { MAX_PARTY_SIZE, Party } from './party.js';
 import { Player } from './player.js';
 import { Raid as RaidProto } from './proto/api.js';
-import {
-	Class,
-	Debuffs,
-	RaidBuffs,
-	TristateEffect,
-	UnitReference,
-	UnitReference_Type as UnitType,
-} from './proto/common.js';
+import { Class, Debuffs, RaidBuffs, TristateEffect, UnitReference, UnitReference_Type as UnitType } from './proto/common.js';
 import { Sim } from './sim.js';
 import { EventID, TypedEvent } from './typed_event.js';
 import { sum } from './utils.js';
@@ -21,6 +14,9 @@ export class Raid {
 	private debuffs: Debuffs = Debuffs.create();
 	private tanks: Array<UnitReference> = [];
 	private targetDummies = 0;
+	// Health of each healing target and the damage per second it takes (healer pages).
+	private targetDummyHealth = 0;
+	private targetDummyDtps = 0;
 	private numActiveParties = 5;
 
 	// Emits when a raid member is added/removed/moved.
@@ -56,13 +52,10 @@ export class Raid {
 
 		this.numActivePartiesChangeEmitter.on(eventID => this.compChangeEmitter.emit(eventID));
 
-		this.changeEmitter = TypedEvent.onAny([
-			this.compChangeEmitter,
-			this.buffsChangeEmitter,
-			this.debuffsChangeEmitter,
-			this.tanksChangeEmitter,
-			this.targetDummiesChangeEmitter,
-		], 'RaidChange');
+		this.changeEmitter = TypedEvent.onAny(
+			[this.compChangeEmitter, this.buffsChangeEmitter, this.debuffsChangeEmitter, this.tanksChangeEmitter, this.targetDummiesChangeEmitter],
+			'RaidChange',
+		);
 
 		this.changeEmitter.on(() => {
 			this.activePlayers = [];
@@ -97,7 +90,7 @@ export class Raid {
 		return party.getPlayer(index % MAX_PARTY_SIZE);
 	}
 
-	getPlayerFromUnitReference(raidTarget: UnitReference|undefined, contextPlayer?: Player<any>|null): Player<any> | null {
+	getPlayerFromUnitReference(raidTarget: UnitReference | undefined, contextPlayer?: Player<any> | null): Player<any> | null {
 		if (!raidTarget || raidTarget.type == UnitType.Unknown) {
 			return null;
 		} else if (raidTarget.type == UnitType.Player) {
@@ -124,8 +117,7 @@ export class Raid {
 	}
 
 	setBuffs(eventID: EventID, newBuffs: RaidBuffs) {
-		if (RaidBuffs.equals(this.buffs, newBuffs))
-			return;
+		if (RaidBuffs.equals(this.buffs, newBuffs)) return;
 
 		// Make a defensive copy
 		this.buffs = RaidBuffs.clone(newBuffs);
@@ -139,8 +131,7 @@ export class Raid {
 	}
 
 	setDebuffs(eventID: EventID, newDebuffs: Debuffs) {
-		if (Debuffs.equals(this.debuffs, newDebuffs))
-			return;
+		if (Debuffs.equals(this.debuffs, newDebuffs)) return;
 
 		// Make a defensive copy
 		this.debuffs = Debuffs.clone(newDebuffs);
@@ -153,8 +144,7 @@ export class Raid {
 	}
 
 	setTanks(eventID: EventID, newTanks: Array<UnitReference>) {
-		if (this.tanks.length == newTanks.length && this.tanks.every((tank, i) => UnitReference.equals(tank, newTanks[i])))
-			return;
+		if (this.tanks.length == newTanks.length && this.tanks.every((tank, i) => UnitReference.equals(tank, newTanks[i]))) return;
 
 		// Make a defensive copy
 		this.tanks = newTanks.map(tank => UnitReference.clone(tank));
@@ -166,10 +156,29 @@ export class Raid {
 	}
 
 	setTargetDummies(eventID: EventID, newTargetDummies: number) {
-		if (this.targetDummies == newTargetDummies)
-			return;
+		if (this.targetDummies == newTargetDummies) return;
 
 		this.targetDummies = newTargetDummies;
+		this.targetDummiesChangeEmitter.emit(eventID);
+	}
+
+	getTargetDummyHealth(): number {
+		return this.targetDummyHealth;
+	}
+
+	setTargetDummyHealth(eventID: EventID, newHealth: number) {
+		if (this.targetDummyHealth == newHealth) return;
+		this.targetDummyHealth = newHealth;
+		this.targetDummiesChangeEmitter.emit(eventID);
+	}
+
+	getTargetDummyDtps(): number {
+		return this.targetDummyDtps;
+	}
+
+	setTargetDummyDtps(eventID: EventID, newDtps: number) {
+		if (this.targetDummyDtps == newDtps) return;
+		this.targetDummyDtps = newDtps;
 		this.targetDummiesChangeEmitter.emit(eventID);
 	}
 
@@ -200,6 +209,8 @@ export class Raid {
 			debuffs: this.getDebuffs(),
 			tanks: this.getTanks(),
 			targetDummies: this.getTargetDummies(),
+			targetDummyHealth: this.getTargetDummyHealth(),
+			targetDummyDtps: this.getTargetDummyDtps(),
 			numActiveParties: this.getNumActiveParties(),
 		});
 	}
@@ -210,6 +221,8 @@ export class Raid {
 			this.setDebuffs(eventID, proto.debuffs || Debuffs.create());
 			this.setTanks(eventID, proto.tanks);
 			this.setTargetDummies(eventID, proto.targetDummies);
+			this.setTargetDummyHealth(eventID, proto.targetDummyHealth);
+			this.setTargetDummyDtps(eventID, proto.targetDummyDtps);
 			this.setNumActiveParties(eventID, proto.numActiveParties || 5);
 
 			for (let i = 0; i < MAX_NUM_PARTIES; i++) {

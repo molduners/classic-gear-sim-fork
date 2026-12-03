@@ -347,6 +347,8 @@ func (env *Environment) GetUnit(ref *proto.UnitReference, contextUnit *Unit) *Un
 			return nil
 		}
 		return contextUnit.CurrentTarget
+	case proto.UnitReference_MostInjuredAlly:
+		return env.Raid.MostInjuredPlayer(contextUnit)
 	}
 
 	return nil

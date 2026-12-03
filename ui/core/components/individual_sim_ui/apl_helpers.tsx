@@ -4,6 +4,7 @@ import { Player, UnitMetadata } from '../../player';
 import { ActionID, ItemSlot, OtherAction, UnitReference, UnitReference_Type as UnitType } from '../../proto/common';
 import { ActionId, defaultTargetIcon, getPetIconFromName } from '../../proto_utils/action_id';
 import { itemTypeNames } from '../../proto_utils/names';
+import { isHealingSpec } from '../../proto_utils/utils';
 import { EventID } from '../../typed_event';
 import { bucket, randomUUID } from '../../utils';
 import { BooleanPicker } from '../boolean_picker';
@@ -336,7 +337,7 @@ export class APLRunePicker extends DropdownPicker<Player<any>, ActionID, null> {
 				actionId.fillAndSet(iconElem, true, true);
 				button.appendChild(iconElem);
 
-				const textElem = document.createTextNode("");
+				const textElem = document.createTextNode('');
 				button.appendChild(textElem);
 			},
 			values: [],
@@ -351,6 +352,10 @@ export class APLRunePicker extends DropdownPicker<Player<any>, ActionID, null> {
 }
 
 export type UNIT_SET = 'aura_sources' | 'aura_sources_targets_first' | 'targets';
+
+// Healers can aim at whichever ally is missing the most health.
+const healerUnits = (player: Player<any>): Array<UnitReference> =>
+	isHealingSpec(player.spec) ? [UnitReference.create({ type: UnitType.MostInjuredAlly })] : [];
 
 const unitSets: Record<
 	UNIT_SET,
@@ -370,6 +375,7 @@ const unitSets: Record<
 					.map((petMetadata, i) => UnitReference.create({ type: UnitType.Pet, index: i, owner: UnitReference.create({ type: UnitType.Self }) })),
 				UnitReference.create({ type: UnitType.CurrentTarget }),
 				player.sim.encounter.targetsMetadata.asList().map((targetMetadata, i) => UnitReference.create({ type: UnitType.Target, index: i })),
+				healerUnits(player),
 			].flat();
 		},
 	},
@@ -380,6 +386,7 @@ const unitSets: Record<
 				undefined,
 				player.sim.encounter.targetsMetadata.asList().map((targetMetadata, i) => UnitReference.create({ type: UnitType.Target, index: i })),
 				UnitReference.create({ type: UnitType.Self }),
+				healerUnits(player),
 				player
 					.getPetMetadatas()
 					.asList()
@@ -393,6 +400,7 @@ const unitSets: Record<
 			return [
 				undefined,
 				player.sim.encounter.targetsMetadata.asList().map((_targetMetadata, i) => UnitReference.create({ type: UnitType.Target, index: i })),
+				healerUnits(player),
 			].flat();
 		},
 	},
@@ -442,6 +450,12 @@ export class APLUnitPicker extends UnitPicker<Player<any>> {
 				value: ref,
 				iconUrl: 'fa-bullseye',
 				text: 'Current Target',
+			};
+		} else if (ref.type == UnitType.MostInjuredAlly) {
+			return {
+				value: ref,
+				iconUrl: 'fa-heart-pulse',
+				text: 'Most Injured Ally',
 			};
 		} else if (ref.type == UnitType.Player) {
 			const player = thisPlayer.sim.raid.getPlayer(ref.index);

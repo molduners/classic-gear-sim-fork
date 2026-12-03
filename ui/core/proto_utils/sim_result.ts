@@ -935,11 +935,20 @@ export class ActionMetrics {
 		const totalAvgHps = this.resultData.result.raidMetrics?.hps?.avg;
 		if (!totalAvgHps) return undefined;
 
-		return (this.avgHealing / (totalAvgHps * this.duration)) * 100;
+		// Raid HPS leaves overhealing out, so compare like with like.
+		return ((this.avgHealing - this.avgOverhealing) / (totalAvgHps * this.duration)) * 100;
 	}
 
 	get healing() {
 		return this.combinedMetrics.healing;
+	}
+
+	get avgOverhealing() {
+		return this.combinedMetrics.overhealing / this.iterations;
+	}
+
+	get overhealPercent() {
+		return this.combinedMetrics.overhealPercent;
 	}
 
 	get avgHealing() {
@@ -1513,8 +1522,18 @@ export class TargetedActionMetrics {
 		return this.data.shielding;
 	}
 
+	// Healing that landed on a target already at full health. Part of `healing`.
+	get overhealing() {
+		return this.data.overhealing;
+	}
+
+	get overhealPercent() {
+		return this.healing ? (this.data.overhealing / this.healing) * 100 : 0;
+	}
+
+	// Like the headline HPS, this leaves overhealing out.
 	get hps() {
-		return (this.data.healing + this.data.shielding) / this.iterations / this.duration;
+		return (this.data.healing - this.data.overhealing + this.data.shielding) / this.iterations / this.duration;
 	}
 
 	get casts() {
@@ -1770,6 +1789,7 @@ export class TargetedActionMetrics {
 				threat: sum(actions.map(a => a.data.threat)),
 				healing: sum(actions.map(a => a.data.healing)),
 				critHealing: sum(actions.map(a => a.data.critHealing)),
+				overhealing: sum(actions.map(a => a.data.overhealing)),
 				shielding: sum(actions.map(a => a.data.shielding)),
 				castTimeMs: sum(actions.map(a => a.data.castTimeMs)),
 			}),

@@ -103,6 +103,28 @@ export class EncounterPicker extends Component {
 						raid.setTargetDummies(eventID, newValue);
 					},
 				});
+				new NumberPicker(this.rootElem, simUI.sim.raid, {
+					id: 'encounter-ally-health',
+					label: 'Ally Health',
+					labelTooltip: 'Maximum health of each allied player you heal.',
+					changedEvent: (raid: Raid) => raid.targetDummiesChangeEmitter,
+					getValue: (raid: Raid) => raid.getTargetDummyHealth(),
+					setValue: (eventID: EventID, raid: Raid, newValue: number) => {
+						raid.setTargetDummyHealth(eventID, newValue);
+					},
+				});
+				new NumberPicker(this.rootElem, simUI.sim.raid, {
+					id: 'encounter-ally-dtps',
+					label: 'Damage Per Ally',
+					labelTooltip:
+						'Damage each allied player takes per second, in random hits. Healing an ally who is already at full health counts as overhealing, which does not count towards HPS.',
+					float: true,
+					changedEvent: (raid: Raid) => raid.targetDummiesChangeEmitter,
+					getValue: (raid: Raid) => raid.getTargetDummyDtps(),
+					setValue: (eventID: EventID, raid: Raid, newValue: number) => {
+						raid.setTargetDummyDtps(eventID, newValue);
+					},
+				});
 			}
 
 			if (simUI.isIndividualSim() && isTankSpec((simUI as IndividualSimUI<any>).player.spec)) {

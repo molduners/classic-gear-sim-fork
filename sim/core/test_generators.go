@@ -14,6 +14,10 @@ type SingleCharacterStatsTestGenerator struct {
 	Request *proto.ComputeStatsRequest
 }
 
+// Healer tests give their one ally this much incoming damage per second, so healers that
+// heal whoever is injured have something to do.
+const HealerTestAllyDtps = 100.0
+
 func (generator *SingleCharacterStatsTestGenerator) NumTests() int {
 	return 1
 }
@@ -193,6 +197,7 @@ func (combos *SettingsCombos) GetTest(testIdx int) (string, *proto.ComputeStatsR
 	}
 	if combos.IsHealer {
 		rsr.Raid.TargetDummies = 1
+		rsr.Raid.TargetDummyDtps = HealerTestAllyDtps
 	}
 
 	return strings.Join(testNameParts, "-"), nil, nil, rsr
@@ -351,6 +356,7 @@ func (generator *ItemsTestGenerator) GetTest(testIdx int) (string, *proto.Comput
 	}
 	if generator.IsHealer {
 		rsr.Raid.TargetDummies = 1
+		rsr.Raid.TargetDummyDtps = HealerTestAllyDtps
 	}
 
 	return label, nil, nil, rsr
@@ -458,6 +464,7 @@ func FullCharacterTestSuiteGenerator(configs []CharacterSuiteConfig) []TestGener
 		}
 		if config.IsHealer {
 			defaultRaid.TargetDummies = 1
+			defaultRaid.TargetDummyDtps = HealerTestAllyDtps
 		}
 
 		generator := &CombinedTestGenerator{

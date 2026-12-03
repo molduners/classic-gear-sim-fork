@@ -287,6 +287,8 @@ message IndividualSimSettings {
 	Player player = 3;
 	Encounter encounter = 4;
 	int32 target_dummies = 9;
+	double target_dummy_health = 15;
+	double target_dummy_dtps = 16;
 	UnitStats ep_weights_stats = 10;
 	repeated double ep_ratios = 11;
 	Stat dps_ref_stat = 12;

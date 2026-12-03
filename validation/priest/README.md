@@ -18,4 +18,19 @@ Coefficients: cast time / 3.5 for direct heals, duration / 15 for Renew. Prayer 
 uses 0.286 (a third of 3/3.5) from community tables; the server default would be 0.857, so
 this one is marked UNCERTAIN in `sim/priest/heals.go`.
 
+`raid_healing_test.go` checks the simulated raid a healer looks after:
+
+| Check | How it's worked out | Result |
+| --- | --- | --- |
+| Damage each ally takes | the "Damage Per Ally" setting, averaged over 54,000 random hits | within 0.2% |
+| Overhealing at full health | every heal on an unhurt ally is all overhealing, HPS is 0 | exact |
+| Overhealing when allies are hurt | healing minus overhealing equals the health the allies actually gained (recorded separately by their health bars) | exact |
+| HPS | healing minus overhealing, over the fight length | exact |
+| Most Injured Ally | picks whoever is missing the most health; the first in the raid when nobody is hurt | exact |
+
+The allies' damage is a stand-in for a real raid: random hits about every 2 seconds
+(Poisson timing), each between half and one and a half times the average. It isn't
+modelled on any boss, so HPS depends on the setting and is for comparing gear, not
+predicting logs.
+
 Run with `go test -tags=with_db ./validation/priest/ -v`.
