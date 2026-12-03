@@ -3,16 +3,17 @@ import { ref } from 'tsx-vanilla';
 
 import { setItemQualityCssClass } from '../../css_utils';
 import { IndividualSimUI } from '../../individual_sim_ui';
-import { BulkSettings, ErrorOutcomeType, ProgressMetrics, TalentLoadout } from '../../proto/api';
+import { BulkRankingMetric, BulkSettings, ErrorOutcomeType, ProgressMetrics, TalentLoadout } from '../../proto/api';
 import { ItemSpec, SimDatabase, SimEnchant, SimItem } from '../../proto/common';
 import { SavedTalents, UIEnchant, UIItem, UIItem_FactionRestriction } from '../../proto/ui';
-import { canEquipItem } from '../../proto_utils/utils';
+import { canEquipItem, isHealingSpec, isTankSpec } from '../../proto_utils/utils';
 import { RequestTypes } from '../../sim_signal_manager';
 import { TypedEvent } from '../../typed_event';
 import { cloneChildren } from '../../utils';
 import { WorkerProgressCallback } from '../../worker_pool';
 import { BooleanPicker } from '../boolean_picker';
 import { ContentBlock } from '../content_block';
+import { EnumPicker } from '../enum_picker';
 import SelectorModal, { SelectorModalTabs } from '../gear_picker/selector_modal';
 import { ResultsViewer } from '../results_viewer';
 import { SimTab } from '../sim_tab';
@@ -40,6 +41,8 @@ export class BulkTab extends SimTab {
 	private doCombos: boolean;
 	private fastMode: boolean;
 	private simTalents: boolean;
+	// What tank pages rank combos by.
+	private tankMetric: BulkRankingMetric;
 	private autoEnchant: boolean;
 	private savedTalents: TalentLoadout[];
 	readonly selectorModal: SelectorModal;
@@ -73,6 +76,7 @@ export class BulkTab extends SimTab {
 		this.autoEnchant = true;
 		this.savedTalents = [];
 		this.simTalents = false;
+		this.tankMetric = BulkRankingMetric.BulkRankTps;
 		this.buildTabContent();
 
 		this.simUI.sim.waitForInit().then(() => {
@@ -96,6 +100,9 @@ export class BulkTab extends SimTab {
 			this.autoEnchant = settings.autoEnchant;
 			this.savedTalents = settings.talentsToSim;
 			this.simTalents = settings.simTalents;
+			if (isTankSpec(this.simUI.player.spec) && settings.rankingMetric) {
+				this.tankMetric = settings.rankingMetric;
+			}
 		}
 	}
 
@@ -116,7 +123,15 @@ export class BulkTab extends SimTab {
 			simTalents: this.simTalents,
 			talentsToSim: this.savedTalents,
 			iterationsPerCombo: this.simUI.sim.getIterations(), // TODO(Riotdog-GehennasEU): Define a new UI element for the iteration setting.
+			rankingMetric: this.rankingMetric(),
 		});
+	}
+
+	// Healers are ranked by useful healing, tanks by the "Rank by" choice, everyone else by damage.
+	protected rankingMetric(): BulkRankingMetric {
+		if (isHealingSpec(this.simUI.player.spec)) return BulkRankingMetric.BulkRankHps;
+		if (isTankSpec(this.simUI.player.spec)) return this.tankMetric;
+		return BulkRankingMetric.BulkRankDps;
 	}
 
 	protected createBulkItemsDatabase(): SimDatabase {
@@ -279,7 +294,7 @@ export class BulkTab extends SimTab {
 					header: { title: '' },
 					bodyClasses: ['bulk-results-body'],
 				});
-				new BulkSimResultRenderer(resultBlock.bodyElement, this.simUI, r);
+				new BulkSimResultRenderer(resultBlock.bodyElement, this.simUI, r, this.rankingMetric());
 			}
 		});
 
@@ -568,6 +583,25 @@ export class BulkTab extends SimTab {
 			</>,
 		);
 
+		if (isTankSpec(this.simUI.player.spec)) {
+			new EnumPicker<BulkTab>(settingsBlock.bodyElement, this, {
+				id: 'bulk-rank-by',
+				label: 'Rank By',
+				labelTooltip:
+					'Threat: threat per second, for holding aggro. Survival: TMI, a measure of how spiky the damage you take is (lower is safer). Damage: damage per second.',
+				values: [
+					{ name: 'Threat', value: BulkRankingMetric.BulkRankTps },
+					{ name: 'Survival', value: BulkRankingMetric.BulkRankTmi },
+					{ name: 'Damage', value: BulkRankingMetric.BulkRankDps },
+				],
+				changedEvent: (_obj: BulkTab) => this.itemsChangedEmitter,
+				getValue: _obj => this.tankMetric,
+				setValue: (_, obj: BulkTab, value: number) => {
+					obj.tankMetric = value;
+					obj.storeSettings();
+				},
+			});
+		}
 		new BooleanPicker<BulkTab>(settingsBlock.bodyElement, this, {
 			id: 'bulk-fast-mode',
 			label: 'Fast Mode',

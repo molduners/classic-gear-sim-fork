@@ -89,8 +89,11 @@ func (b *bulkSimRunner) Run(signals simsignals.Signals, progress chan *proto.Pro
 	if player.GetDatabase() != nil {
 		addToDatabase(player.GetDatabase())
 	}
-	// reduce to just base party.
-	b.Request.BaseSettings.Raid.Parties = []*proto.Party{b.Request.BaseSettings.Raid.Parties[0]}
+	// Only the player's party matters. The other parties are kept, emptied, because healer
+	// pages put their fake allies (target dummies) in them.
+	for i := 1; i < len(b.Request.BaseSettings.Raid.Parties); i++ {
+		b.Request.BaseSettings.Raid.Parties[i] = &proto.Party{}
+	}
 	// clean to reduce memory
 	player.Database = nil
 
@@ -320,7 +323,8 @@ func (b *bulkSimRunner) getRankedResults(signals simsignals.Signals, base single
 	if baseResult.Result == nil || baseResult.Result.Error != nil {
 		return nil, nil, baseResult.Result.GetError()
 	}
-	baseValues := baseResult.playerDps().GetAllValues()
+	metric := b.Request.GetBulkSettings().GetRankingMetric()
+	baseValues := baseResult.rankedValues(metric)
 
 	// launcher for all combos (limited by concurrency max)
 	go func() {
@@ -339,7 +343,7 @@ func (b *bulkSimRunner) getRankedResults(signals simsignals.Signals, base single
 		if result.Result == nil || result.Result.Error != nil {
 			return nil, nil, result.Result.GetError()
 		}
-		result.DpsDelta, result.DpsDeltaStderr = pairedDifference(result.playerDps().GetAllValues(), baseValues)
+		result.DpsDelta, result.DpsDeltaStderr = pairedDifference(result.rankedValues(metric), baseValues)
 		clearAllValues(result.Result.ProtoReflect())
 		rankedResults[i] = result
 	}
@@ -408,13 +412,30 @@ type itemSubstitutionSimResult struct {
 	Substitution *equipmentSubstitution
 	ChangeLog    *raidSimRequestChangeLog
 
-	// DPS gained over the equipped gear, and its standard error.
+	// Gain over the equipped gear in the ranking metric (DPS unless set), and its standard error.
 	DpsDelta       float64
 	DpsDeltaStderr float64
 }
 
-func (r *itemSubstitutionSimResult) playerDps() *proto.DistributionMetrics {
-	return r.Result.GetRaidMetrics().GetParties()[0].GetPlayers()[0].GetDps()
+// rankedValues returns the player's per-iteration values of the ranking metric, signed so that
+// higher is better.
+func (r *itemSubstitutionSimResult) rankedValues(metric proto.BulkRankingMetric) []float64 {
+	um := r.Result.GetRaidMetrics().GetParties()[0].GetPlayers()[0]
+	switch metric {
+	case proto.BulkRankingMetric_BulkRankHps:
+		return um.GetHps().GetAllValues()
+	case proto.BulkRankingMetric_BulkRankTps:
+		return um.GetThreat().GetAllValues()
+	case proto.BulkRankingMetric_BulkRankTmi:
+		values := um.GetTmi().GetAllValues()
+		negated := make([]float64, len(values))
+		for i, v := range values {
+			negated[i] = -v
+		}
+		return negated
+	default:
+		return um.GetDps().GetAllValues()
+	}
 }
 
 func (r *itemSubstitutionSimResult) toProto(iterations int32) *proto.BulkComboResult {
@@ -437,7 +458,9 @@ func (r *itemSubstitutionSimResult) Score() float64 {
 	if r.Result == nil || r.Result.Error != nil {
 		return 0
 	}
-	return r.Result.RaidMetrics.Dps.Avg
+	// Every combo is compared with the same equipped-gear run, so ranking by the gain ranks by
+	// the metric itself, whichever one it is.
+	return r.DpsDelta
 }
 
 // equipmentSubstitution specifies all items to be used as replacements for the equipped gear.

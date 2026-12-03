@@ -614,6 +614,19 @@ message BulkSettings {
 	// Should sim talents as well
 	bool sim_talents = 12;
 	repeated TalentLoadout talents_to_sim = 13;
+	// What Top Gear ranks combos by. DPS unless set.
+	BulkRankingMetric ranking_metric = 14;
+}
+
+enum BulkRankingMetric {
+	BulkRankDps = 0;
+	// Healing per second, overhealing left out (healers).
+	BulkRankHps = 1;
+	// Threat per second (tanks).
+	BulkRankTps = 2;
+	// Theck-Meloree Index, damage-intake spikiness (tanks). Lower is better, so the
+	// delta is reported as the reduction.
+	BulkRankTmi = 3;
 }
 
 message BulkSimResult {
@@ -627,6 +640,7 @@ message BulkComboResult {
     UnitMetrics unit_metrics = 2;
 	TalentLoadout talent_loadout = 3;
 	// DPS gained over the equipped gear, compared run by run (both use the same random seed).
+	// For a ranking metric other than DPS, this holds that metric's gain instead.
 	double dps_delta = 4;
 	// Standard error of dps_delta. A gain within about 2 of these is indistinguishable from noise.
 	double dps_delta_stderr = 5;
