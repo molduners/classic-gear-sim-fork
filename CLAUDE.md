@@ -53,7 +53,10 @@ https://claude.ai/code/artifact/61044d30-999a-4b64-9abf-ae7180a84baa
   and reports `dps_delta` ± `dps_delta_stderr` from the run-by-run differences. Fast mode
   starts at few iterations and keeps any combo within 3 standard errors of the 30th best,
   doubling until 30 remain. UI: `bulk_tab.tsx` and `bulk/bulk_sim_result_renderer.tsx`.
-  `validation/warrior/top_gear_test.go` checks it against plain sims. The whole bulk sim
+  `validation/warrior/top_gear_test.go` checks it against plain sims. `BulkSettings.ranking_metric`
+  picks what it ranks by (the delta keeps the name `dps_delta`): healers rank by HPS, tanks by
+  threat or TMI (the tab's "Rank By" picker), everyone else by DPS. Checks for those are in
+  `validation/priest/top_gear_test.go` and `validation/warrior/tank_top_gear_test.go`. The whole bulk sim
   runs in one web worker, so large bags are slow in the browser.
 
 ### Ruleset layer: what is and isn't behind it yet

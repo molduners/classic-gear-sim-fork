@@ -62,9 +62,11 @@ const SAVED_SETTINGS_STORAGE_KEY = '__savedSettings__';
 const SAVED_TALENTS_STORAGE_KEY = '__savedTalents__';
 
 // Healer pages: each ally the healer looks after has this much health (roughly a buffed level 60
-// raider) and takes this much damage per second, in random hits.
+// raider) and takes this much damage per second, in random hits. 45 keeps a pre-raid Holy Priest
+// mana-limited in a 2 minute fight, so better gear shows up as more HPS in Top Gear; at 30 the
+// priest never ran low and every gear combo scored within noise.
 const DEFAULT_ALLY_HEALTH = 4000;
-const DEFAULT_ALLY_DTPS = 30;
+const DEFAULT_ALLY_DTPS = 45;
 
 export type InputConfig<ModObject> =
 	| InputHelpers.TypedBooleanPickerConfig<ModObject>

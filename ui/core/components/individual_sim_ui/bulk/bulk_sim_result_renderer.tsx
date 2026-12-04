@@ -2,15 +2,17 @@ import clsx from 'clsx';
 import { ref } from 'tsx-vanilla';
 
 import { IndividualSimUI } from '../../../individual_sim_ui';
-import { BulkComboResult, ItemSpecWithSlot } from '../../../proto/api';
+import { BulkComboResult, BulkRankingMetric, ItemSpecWithSlot, UnitMetrics } from '../../../proto/api';
 import { TypedEvent } from '../../../typed_event';
 import { Component } from '../../component';
 import { ItemRenderer } from '../../gear_picker/gear_picker';
 
 export default class BulkSimResultRenderer extends Component {
-	constructor(parent: HTMLElement, simUI: IndividualSimUI<any>, result: BulkComboResult) {
+	constructor(parent: HTMLElement, simUI: IndividualSimUI<any>, result: BulkComboResult, metric = BulkRankingMetric.BulkRankDps) {
 		super(parent, '.bulk-sim-results');
+		// For metrics other than DPS this is the gain in that metric.
 		const dpsDelta = result.dpsDelta;
+		const [metricValue, metricLabel] = BulkSimResultRenderer.metric(result.unitMetrics!, metric);
 		// About 95% of the time the true gain is within 2 standard errors of the measured one.
 		const margin = 2 * result.dpsDeltaStderr;
 		const withinNoise = !!result.itemsAdded?.length && Math.abs(dpsDelta) <= margin;
@@ -21,11 +23,13 @@ export default class BulkSimResultRenderer extends Component {
 		parent.appendChild(
 			<>
 				<div className="results-sim">
-					<div className="bulk-result-body-dps bulk-items-text-line results-sim-dps damage-metrics">
-						<span className="topline-result-avg">{this.formatDps(result.unitMetrics!.dps!.avg)}</span>
+					<div className={clsx('bulk-result-body-dps bulk-items-text-line results-sim-dps', BulkSimResultRenderer.visibilityClass(metric))}>
+						<span className="topline-result-avg">{this.formatDps(metricValue)}</span>
+						{metricLabel && <span className="bulk-result-metric-label"> {metricLabel}</span>}
 
 						<span ref={dpsDeltaRef} className={clsx(dpsDelta >= 0 ? 'bulk-result-header-positive' : 'bulk-result-header-negative')}>
-							{this.formatDpsDelta(dpsDelta)}
+							{/* TMI: lower is better, and the engine reports the reduction. Show the change in TMI itself. */}
+							{this.formatDpsDelta(metric === BulkRankingMetric.BulkRankTmi ? -dpsDelta : dpsDelta)}
 							{margin > 0 && <span className="bulk-result-margin"> ± {this.formatDps(margin)}</span>}
 						</span>
 						{withinNoise && (
@@ -76,6 +80,35 @@ export default class BulkSimResultRenderer extends Component {
 		} else if (!result.talentLoadout || typeof result.talentLoadout !== 'object') {
 			dpsDeltaRef.value?.classList.add('hide');
 			parent.appendChild(<p>No changes - this is your currently equipped gear!</p>);
+		}
+	}
+
+	// The page hides metrics that don't apply to the spec (healer pages hide damage numbers), so tag
+	// the score line with the kind of number it shows. TMI is always shown.
+	static visibilityClass(metric: BulkRankingMetric): string {
+		switch (metric) {
+			case BulkRankingMetric.BulkRankHps:
+				return 'healing-metrics';
+			case BulkRankingMetric.BulkRankTps:
+				return 'threat-metrics';
+			case BulkRankingMetric.BulkRankTmi:
+				return '';
+			default:
+				return 'damage-metrics';
+		}
+	}
+
+	// The ranked metric's value and, when it isn't DPS, its label.
+	static metric(um: UnitMetrics, metric: BulkRankingMetric): [number, string] {
+		switch (metric) {
+			case BulkRankingMetric.BulkRankHps:
+				return [um.hps?.avg ?? 0, 'HPS'];
+			case BulkRankingMetric.BulkRankTps:
+				return [um.threat?.avg ?? 0, 'TPS'];
+			case BulkRankingMetric.BulkRankTmi:
+				return [um.tmi?.avg ?? 0, 'TMI'];
+			default:
+				return [um.dps?.avg ?? 0, ''];
 		}
 	}
 
